@@ -86,6 +86,7 @@ You are answering from the USAID Files database: the 459 files that usaid.gov po
 | `llms.txt` | where a chatbot that browses starts | |
 | `AGENTS.md` | how a coding agent answers from a clone | |
 | `QUERY.md` | worked questions with their SQL and real results | 18 questions |
+| `view/index.html` | a browser page, opened with `python3 -m http.server` from the repository root: sorts the rows by activity then evidence grade, filters by place, and lays the 34 awards matched to USAspending.gov on their own start and end dates with each award's own obligated and paid-out totals, a USAspending link, and its citing rows; filters are kept in the page's URL so a view can be shared | 1 file |
 
 ## How each copy was proven
 usaid.gov refuses scripted downloads, so the bytes came from public mirrors and were accepted only on proof: 456 files are identical to the

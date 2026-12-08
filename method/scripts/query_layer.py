@@ -1036,7 +1036,8 @@ def readme_table(I, sizes, n_pages_files, n_places, n_kinds, wi):
           f"| `index/words.md`, `index/words/` | every word of the page text (at least {wi['min']} letters or digits) with the pages it is on: where a word or a name appears, or that it appears nowhere | {plural(wi['files'], 'file')}, {wi['bytes'] / 1e6:.1f} MB |\n"
           f"| `llms.txt` | where a chatbot that browses starts | |\n"
           f"| `AGENTS.md` | how a coding agent answers from a clone | |\n"
-          f"| `QUERY.md` | worked questions with their SQL and real results | {len(QUESTIONS)} questions |\n")
+          f"| `QUERY.md` | worked questions with their SQL and real results | {len(QUESTIONS)} questions |\n"
+          f"| `view/index.html` | a browser page, opened with `python3 -m http.server` from the repository root: sorts the rows by activity then evidence grade, filters by place, and lays the 34 awards matched to USAspending.gov on their own start and end dates with each award's own obligated and paid-out totals, a USAspending link, and its citing rows; filters are kept in the page's URL so a view can be shared | 1 file |\n")
     return t
 
 

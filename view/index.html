@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>USAID Files: rows by activity and evidence grade</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #0f1216; --panel: #161b22; --border: #2a313c; --text: #d8dee6; --text-dim: #8b96a5;
+    --accent: #4f8cff; --funded: #3fa876; --done: #4f8cff; --proposed: #d9a441; --discussed: #6b7280;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 -apple-system, Segoe UI, Helvetica, Arial, sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 20px 80px; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  h2 { font-size: 16px; margin: 32px 0 8px; border-top: 1px solid var(--border); padding-top: 24px; }
+  h3 { font-size: 13px; margin: 0 0 4px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .03em; }
+  p.lede { color: var(--text-dim); max-width: 760px; }
+  .note { font-size: 12px; color: var(--text-dim); }
+  .callout { border: 1px solid var(--border); background: var(--panel); border-radius: 6px; padding: 12px 14px; margin: 12px 0; font-size: 13px; color: var(--text-dim); }
+  .callout b { color: var(--text); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 16px; }
+  .controls input, .controls select { background: var(--panel); border: 1px solid var(--border); color: var(--text); border-radius: 4px; padding: 5px 8px; font-size: 13px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--panel); border-radius: 999px; padding: 3px 10px; font-size: 12px; cursor: pointer; user-select: none; }
+  .pill.active { border-color: var(--accent); color: #fff; background: #1b2a44; }
+  .pill .x { opacity: .6; font-weight: 700; }
+  button { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  .bar-row { display: grid; grid-template-columns: 190px 1fr 56px; gap: 10px; align-items: center; margin: 3px 0; }
+  .bar-row .label { font-size: 12px; cursor: pointer; }
+  .bar-row .label:hover { color: #fff; }
+  .bar-track { background: #1a1f27; border-radius: 3px; height: 18px; display: flex; overflow: hidden; }
+  .seg { height: 100%; cursor: pointer; opacity: .9; }
+  .seg:hover { opacity: 1; }
+  .seg.dim { opacity: .18; }
+  .seg.funded { background: var(--funded); }
+  .seg.done { background: var(--done); }
+  .seg.proposed { background: var(--proposed); }
+  .seg.discussed { background: var(--discussed); }
+  .bar-row .count { font-size: 12px; color: var(--text-dim); text-align: right; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-dim); margin: 6px 0 14px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+  table.plain { width: 100%; border-collapse: collapse; font-size: 12px; margin: 10px 0; }
+  table.plain th, table.plain td { text-align: right; padding: 3px 8px; border-bottom: 1px solid var(--border); }
+  table.plain th:first-child, table.plain td:first-child { text-align: left; }
+  details.doc { border: 1px solid var(--border); border-radius: 6px; margin: 6px 0; background: var(--panel); }
+  details.doc > summary { padding: 8px 12px; cursor: pointer; font-size: 13px; list-style: none; display: flex; justify-content: space-between; gap: 10px; }
+  details.doc > summary::-webkit-details-marker { display: none; }
+  details.doc > summary .n { color: var(--text-dim); font-size: 12px; white-space: nowrap; }
+  .row-card { border-top: 1px solid var(--border); padding: 10px 12px; font-size: 13px; }
+  .row-card .meta { color: var(--text-dim); font-size: 11px; margin-bottom: 4px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .grade-chip { border-radius: 3px; padding: 0 5px; font-size: 11px; color: #0b0e12; font-weight: 600; }
+  .grade-chip.funded { background: var(--funded); }
+  .grade-chip.done { background: var(--done); }
+  .grade-chip.proposed { background: var(--proposed); }
+  .grade-chip.discussed { background: var(--discussed); color: #fff; }
+  blockquote { margin: 6px 0; padding: 6px 10px; border-left: 2px solid var(--border); color: var(--text); font-style: italic; }
+  .printed { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+  .printed b { color: var(--text); font-weight: 600; font-style: normal; }
+  .unmatched-award { font-size: 11px; color: var(--proposed); }
+  .award-row { border: 1px solid var(--border); border-radius: 6px; background: var(--panel); margin: 6px 0; }
+  .award-row > .head { padding: 8px 12px; cursor: pointer; display: grid; grid-template-columns: 1fr 240px 150px; gap: 10px; align-items: center; }
+  .award-row > .head:hover { background: #1b212b; }
+  .award-timeline-track { position: relative; height: 16px; background: #1a1f27; border-radius: 3px; }
+  .award-timeline-fill { position: absolute; top: 0; bottom: 0; background: var(--accent); border-radius: 3px; opacity: .8; }
+  .award-dollars { font-size: 11px; text-align: right; color: var(--text-dim); white-space: nowrap; }
+  .award-dollars b { color: var(--text); }
+  .award-detail { border-top: 1px solid var(--border); padding: 10px 12px; font-size: 12px; }
+  .award-detail .citing.match { border-left: 2px solid var(--accent); }
+  .award-detail .citing.nomatch { opacity: .55; }
+  .empty { color: var(--text-dim); font-size: 13px; padding: 10px 0; }
+  .axis { position: relative; height: 16px; font-size: 10px; color: var(--text-dim); margin: 2px 0 8px; border-bottom: 1px solid var(--border); }
+  .axis .tick { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+  .section-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+  .section-controls label { font-size: 12px; color: var(--text-dim); display: flex; gap: 5px; align-items: center; }
+  code { background: #1a1f27; padding: 1px 4px; border-radius: 3px; font-size: 12px; }
+  /* finer-detail drill-throughs: a mini composition bar next to any rolled-up count, and a flash to show where a click landed */
+  .mini-bar { display: inline-flex; width: 56px; height: 8px; border-radius: 2px; overflow: hidden; vertical-align: middle; background: #1a1f27; margin-left: 6px; }
+  .mini-seg { height: 100%; }
+  .mini-seg.funded { background: var(--funded); }
+  .mini-seg.done { background: var(--done); }
+  .mini-seg.proposed { background: var(--proposed); }
+  .mini-seg.discussed { background: var(--discussed); }
+  @keyframes flashBg { from { background: #1b2a44; } to { background: transparent; } }
+  .flash-target { animation: flashBg 1000ms ease; border-radius: 6px; }
+  .drill-link { font-size: 11px; }
+  #place-breakdown { margin: 4px 0 0; }
+  html { color-scheme: dark; }
+  /* Same-page page-text viewer: explicit dark colors so forced-theme inversion cannot make the words white-on-white. */
+  #text-viewer {
+    position: fixed; inset: 0; z-index: 40;
+    background: #0f1216; color: #d8dee6;
+    display: flex; flex-direction: column;
+  }
+  #text-viewer[hidden] { display: none; }
+  .tv-bar {
+    position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    padding: 10px 16px; background: #161b22; border-bottom: 1px solid #2a313c; color: #d8dee6;
+  }
+  .tv-bar .note { color: #8b96a5; }
+  #tv-pre {
+    flex: 1; margin: 0; padding: 24px 28px 64px;
+    white-space: pre-wrap; word-break: break-word;
+    font: 14px/1.6 ui-monospace, Menlo, Consolas, monospace;
+    color: #d8dee6; background: #0f1216;
+  }
+  #tv-pre mark { background: #ffe066; color: #111; padding: 1px 0; }
+  body.tv-open { overflow: hidden; }
+</style>
+</head>
+<body>
+<main>
+  <h1>USAID Files: rows by activity and evidence grade</h1>
+  <p class="lede">
+    Reads <code>rows.jsonl</code>, <code>documents.tsv</code> and <code>awards/awards_checked_against_usaspending.tsv</code>
+    straight from this repository in the browser. Nothing is uploaded and nothing is recomputed outside what is already published.
+    Sort order: <b>activity</b>, then <b>evidence grade</b>, then <b>place</b> as a filter, then the document and the exact quotation.
+    See <a href="../README.md">README.md</a> for what the files are and <a href="../FIELDS.md">FIELDS.md</a> for every field.
+  </p>
+  <p class="note" id="load-status">Loading rows.jsonl, documents.tsv and awards/awards_checked_against_usaspending.tsv…</p>
+
+  <div class="callout">
+    <b>A row is one thing one document shows.</b> The same program appears in many documents, so a count of rows is not a count
+    of programs. <code>amount_printed</code> is text a page printed, never summed here. The one series below with real start and
+    end dates is the 34 awards matched to USAspending.gov; each figure shown is that <b>whole award</b>, not the slice described
+    in the passage that cites it, and figures are never added across awards.
+  </div>
+  <p class="note">
+    Drilling in: click a bar segment or a place to filter sections 3 and 4 (the page jumps to the matching rows and briefly
+    highlights them); every document and award is a disclosure you can open for its rows, with a small bar showing its own
+    mix of evidence grades before you open it; every row's <b>text</b> link opens that page's own full text on this page
+    with the exact words behind the quotation highlighted (dark background, light text, yellow mark — the browser's own
+    <code>.txt</code> viewer can invert to white-on-white). Extra spaces a scanned page's text sometimes carries are
+    allowed for; it always opens the right document and page even on the rare page where it cannot pinpoint the exact words.
+    Hold Ctrl or Cmd and click <b>text</b> for the raw file instead. Documents stay closed until you open them, so the
+    first screen is the chart rather than 4,491 quotations.
+  </p>
+
+  <h2>1. Rows by activity, stacked by evidence grade</h2>
+  <div class="section-controls">
+    <label><input type="checkbox" id="hide-internal"> hide internal coordination (946 rows, none paid for)</label>
+    <button id="clear-activity-grade">clear activity/grade filter</button>
+  </div>
+  <div class="legend">
+    <span><i class="dot" style="background:var(--funded)"></i>paid for</span>
+    <span><i class="dot" style="background:var(--done)"></i>done</span>
+    <span><i class="dot" style="background:var(--proposed)"></i>proposed</span>
+    <span><i class="dot" style="background:var(--discussed)"></i>discussed</span>
+  </div>
+  <div id="activity-chart"></div>
+
+  <h2>2. Place</h2>
+  <p class="note">
+    Places are the parts of a row's <code>country</code> split on <code>;</code>, compared without regard to case, the same
+    split as the SQLite table <code>row_countries</code>. "(no place)" is the rows whose <code>country</code> is empty. A row
+    naming several places is counted once per place here, and once in the row list below.
+  </p>
+  <div class="controls">
+    <select id="place-select"><option value="">— filter by place —</option></select>
+    <span class="note" id="place-note"></span>
+  </div>
+  <p class="note" id="place-breakdown"></p>
+
+  <h2 id="doc-section-anchor">3. Documents and the exact quotation</h2>
+  <div class="section-controls">
+    <span class="note" id="filter-summary"></span>
+    <button id="clear-all">clear all filters</button>
+    <button id="copy-link">copy link to this view</button>
+  </div>
+  <div id="doc-list"></div>
+
+  <h2>4. The 34 awards matched to USAspending.gov, on their own start and end dates</h2>
+  <p class="note">
+    From <a href="../awards/awards_checked_against_usaspending.tsv">awards/awards_checked_against_usaspending.tsv</a>. Each bar is
+    one award's own period of performance. Obligated and paid out are the award's whole-award totals from USAspending.gov, read
+    once each — not summed across the bars left on screen, and not the amount of the one activity that cites the award.
+    Matching a row's <code>award_printed</code> to an award id follows the convention printed for <code>awards.tsv</code> in
+    <a href="../FIELDS.md">FIELDS.md</a>: hyphens ignored, matched as a whole id, so an id printed with a suffix such as
+    <code>-03</code> does not match its base award.
+  </p>
+  <div class="section-controls">
+    <label>recipient <input type="text" id="award-recipient" placeholder="e.g. Internews" size="18"></label>
+    <label>starts on or before <input type="date" id="award-start-max"></label>
+    <label>ends on or after <input type="date" id="award-end-min"></label>
+    <button id="clear-award-filters">clear award filters</button>
+  </div>
+  <p class="note" id="award-evidence-note"></p>
+  <div class="axis" id="award-axis"></div>
+  <div id="award-list"></div>
+
+  <h2>5. Unmatched award mentions</h2>
+  <p class="note">
+    <code>award_printed</code> text that does not match one of the 34 USAspending records above by the same whole-id rule.
+    This is not evidence that no award exists — only that this dataset's USAspending check did not resolve it to a record.
+  </p>
+  <div id="unmatched-list"></div>
+
+  <p class="note" style="margin-top:40px;">
+    Back to <a href="../README.md">README.md</a> · <a href="../INDEX.md">INDEX.md</a> · <a href="../index/by_kind.md">rows by kind of activity</a> ·
+    <a href="../index/by_country.md">rows by place</a> · <a href="../QUERY.md">worked SQL questions</a>.
+  </p>
+</main>
+<div id="text-viewer" hidden>
+  <div class="tv-bar">
+    <button type="button" id="tv-close">close</button>
+    <span class="note" id="tv-note"></span>
+    <a id="tv-raw" href="#">raw .txt</a>
+  </div>
+  <pre id="tv-pre"></pre>
+</div>
+
+<script>
+"use strict";
+
+// Activity code meanings, copied from index/by_kind.md (method/scripts/check_view.py checks this copy against that file).
+const ACTIVITY_MEANINGS = {
+  civil_society_support: "grants and capacity for NGOs not covered above",
+  congress_or_us_public: "briefings to Congress, US press handling, anything aimed at an audience in the United States",
+  counter_messaging: 'strategic communications, "alternative narratives", campaigns meant to shift what an audience believes',
+  election_support: "election administration, observation, election-period information work",
+  fact_checking: "support to fact-checkers or verification",
+  interagency_coordination: "work with the NSC, State and its Global Engagement Center, DoD, intelligence bodies, DHS/CISA and other US agencies",
+  internal_coordination: "USAID's own councils, guidance, staffing, budgets, taskings, training of its staff",
+  law_or_regulation_support: "help to a foreign government or regulator on laws or rules about online content or media",
+  media_development: "support to outlets, journalists, investigative reporting",
+  media_literacy: "public education on spotting false information",
+  other: "none of the other codes fits",
+  paid_promotion: "ads, boosted posts, influencers, creators, paid placement",
+  platform_policy_engagement: "meetings, asks or channels with platform companies about their rules, tools, data or partner programs",
+  platform_request: "a request or report to a platform company about specific content, pages or accounts",
+  political_actor_support: "assistance to parties, candidates, opposition or pro-democracy movements, political participation programs",
+  research_analysis: "studies, surveys, reviews, primers, typologies",
+  speech_monitoring: "social-media monitoring, listening, tracking of harmful speech, lists of accounts, pages or outlets",
+  usaid_image_campaign: "communications whose subject is USAID's or the US government's own reputation, visibility or branding",
+};
+
+const GRADES = [
+  { key: "A_funded", short: "funded", word: "paid for" },
+  { key: "B_done", short: "done", word: "done" },
+  { key: "C_proposed", short: "proposed", word: "proposed" },
+  { key: "D_discussed", short: "discussed", word: "discussed" },
+];
+const GRADE_BY_KEY = Object.fromEntries(GRADES.map((g) => [g.key, g]));
+const NO_PLACE = "(no place)";
+
+const els = {
+  status: document.getElementById("load-status"),
+  activityChart: document.getElementById("activity-chart"),
+  hideInternal: document.getElementById("hide-internal"),
+  clearActivityGrade: document.getElementById("clear-activity-grade"),
+  placeSelect: document.getElementById("place-select"),
+  placeNote: document.getElementById("place-note"),
+  filterSummary: document.getElementById("filter-summary"),
+  clearAll: document.getElementById("clear-all"),
+  copyLink: document.getElementById("copy-link"),
+  docList: document.getElementById("doc-list"),
+  awardRecipient: document.getElementById("award-recipient"),
+  awardEndMin: document.getElementById("award-end-min"),
+  awardStartMax: document.getElementById("award-start-max"),
+  clearAwardFilters: document.getElementById("clear-award-filters"),
+  awardEvidenceNote: document.getElementById("award-evidence-note"),
+  awardAxis: document.getElementById("award-axis"),
+  awardList: document.getElementById("award-list"),
+  unmatchedList: document.getElementById("unmatched-list"),
+  textViewer: document.getElementById("text-viewer"),
+  tvClose: document.getElementById("tv-close"),
+  tvNote: document.getElementById("tv-note"),
+  tvRaw: document.getElementById("tv-raw"),
+  tvPre: document.getElementById("tv-pre"),
+};
+
+// ---------------------------------------------------------------- state, kept in the URL query string
+function readState() {
+  const p = new URLSearchParams(location.search);
+  return {
+    activity: p.get("activity") || "",
+    grade: p.get("grade") || "",
+    place: p.get("place") || "",
+    recipient: p.get("recipient") || "",
+    endMin: p.get("endMin") || "",
+    startMax: p.get("startMax") || "",
+    hideInternal: p.get("hideInternal") === "1",
+  };
+}
+let state = readState();
+
+function writeState() {
+  const p = new URLSearchParams();
+  if (state.activity) p.set("activity", state.activity);
+  if (state.grade) p.set("grade", state.grade);
+  if (state.place) p.set("place", state.place);
+  if (state.recipient) p.set("recipient", state.recipient);
+  if (state.endMin) p.set("endMin", state.endMin);
+  if (state.startMax) p.set("startMax", state.startMax);
+  if (state.hideInternal) p.set("hideInternal", "1");
+  const qs = p.toString();
+  history.replaceState(null, "", qs ? "?" + qs : location.pathname);
+}
+
+// ---------------------------------------------------------------- loading
+function parseTSV(text) {
+  const lines = text.replace(/\r\n/g, "\n").split("\n").filter((l) => l.length);
+  const headers = lines[0].split("\t");
+  return lines.slice(1).map((line) => {
+    const cells = line.split("\t");
+    const o = {};
+    headers.forEach((h, i) => (o[h] = cells[i] ?? ""));
+    return o;
+  });
+}
+
+function parseJSONL(text) {
+  return text
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .filter((l) => l.trim().length)
+    .map((l) => JSON.parse(l));
+}
+
+async function fetchText(path) {
+  const r = await fetch(path);
+  if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
+  return r.text();
+}
+
+// ---------------------------------------------------------------- award id matching (FIELDS.md, awards.tsv rows_citing_it)
+// A whole id, hyphens ignored; a token printed with a suffix (e.g. -03) does not match its base award.
+function normalizeAwardToken(tok) {
+  return tok.replace(/-/g, "").toUpperCase();
+}
+function awardTokensIn(text) {
+  return (text.match(/[A-Za-z0-9-]+/g) || []);
+}
+function matchAwardIds(awardPrinted, awardIdsNormalized) {
+  if (!awardPrinted || !awardPrinted.trim()) return [];
+  const found = new Set();
+  for (const tok of awardTokensIn(awardPrinted)) {
+    const n = normalizeAwardToken(tok);
+    if (awardIdsNormalized.has(n)) found.add(awardIdsNormalized.get(n));
+  }
+  return [...found];
+}
+
+// ---------------------------------------------------------------- derived data, built once after load
+let ROWS = [], DOCS = new Map(), AWARDS = [], AWARD_BY_ID = new Map();
+let ROW_PLACES = new Map(); // uid -> [place,...] (NO_PLACE if none)
+let ROW_AWARD_IDS = new Map(); // uid -> [award_id,...] matched
+let ACTIVITY_TOTALS = []; // [{code, funded, done, proposed, discussed, total}]
+let PLACE_COUNTS = new Map(); // place -> row count (mentions)
+let ROW_BY_UID = new Map();
+let DOC_LIST_ROWS = new Map(); // doc_id -> matching rows for the current filters (filled when a disclosure is opened)
+
+function splitPlaces(country) {
+  const c = (country || "").trim();
+  if (!c) return [NO_PLACE];
+  return c.split(";").map((s) => s.trim()).filter(Boolean);
+}
+
+function build() {
+  // activity totals
+  const byActivity = new Map();
+  for (const code of Object.keys(ACTIVITY_MEANINGS)) byActivity.set(code, { code, funded: 0, done: 0, proposed: 0, discussed: 0 });
+  const awardIdsNormalized = new Map(AWARDS.map((a) => [normalizeAwardToken(a.award_id), a.award_id]));
+
+  ROW_BY_UID = new Map();
+  for (const r of ROWS) {
+    ROW_BY_UID.set(r.uid, r);
+    const bucket = byActivity.get(r.activity);
+    if (bucket) {
+      const g = GRADE_BY_KEY[r.grade];
+      if (g) bucket[g.short]++;
+    }
+    const places = splitPlaces(r.country);
+    ROW_PLACES.set(r.uid, places);
+    const ids = matchAwardIds(r.award_printed, awardIdsNormalized);
+    ROW_AWARD_IDS.set(r.uid, ids);
+  }
+  // place display labels: keep the most frequent original-case spelling per lowercase key
+  const placeLabelCounts = new Map(); // lowercasekey -> Map(label -> count)
+  for (const r of ROWS) {
+    for (const p of splitPlaces(r.country)) {
+      const lower = p === NO_PLACE ? NO_PLACE : p.toLowerCase();
+      if (!placeLabelCounts.has(lower)) placeLabelCounts.set(lower, new Map());
+      const m = placeLabelCounts.get(lower);
+      m.set(p, (m.get(p) || 0) + 1);
+    }
+  }
+  PLACE_COUNTS = new Map();
+  const placeLabel = new Map(); // lowerkey -> best label
+  for (const [lower, m] of placeLabelCounts) {
+    let best = null, bestN = -1, total = 0;
+    for (const [label, n] of m) {
+      total += n;
+      if (n > bestN) { best = label; bestN = n; }
+    }
+    placeLabel.set(lower, best);
+    PLACE_COUNTS.set(lower, total);
+  }
+  window.PLACE_LABEL = placeLabel;
+
+  ACTIVITY_TOTALS = [...byActivity.values()]
+    .map((b) => ({ ...b, total: b.funded + b.done + b.proposed + b.discussed }))
+    .sort((a, b) => b.total - a.total);
+}
+
+// ---------------------------------------------------------------- section 1: activity x grade chart
+function renderActivityChart() {
+  const rows = els.hideInternal.checked ? ACTIVITY_TOTALS.filter((a) => a.code !== "internal_coordination") : ACTIVITY_TOTALS;
+  const max = Math.max(...rows.map((r) => r.total), 1);
+  els.activityChart.innerHTML = "";
+  for (const a of rows) {
+    const row = document.createElement("div");
+    row.className = "bar-row";
+    const label = document.createElement("div");
+    label.className = "label";
+    label.title = ACTIVITY_MEANINGS[a.code] || "";
+    label.textContent = a.code;
+    label.addEventListener("click", () => {
+      state.activity = state.activity === a.code && !state.grade ? "" : a.code;
+      state.grade = "";
+      onFilterChange();
+      if (state.activity) drillTo(document.getElementById("doc-section-anchor"));
+    });
+    if (state.activity === a.code) label.style.color = "#fff";
+    const track = document.createElement("div");
+    track.className = "bar-track";
+    track.style.width = `${Math.max(6, (a.total / max) * 100)}%`;
+    for (const g of GRADES) {
+      const n = a[g.short];
+      if (!n) continue;
+      const seg = document.createElement("div");
+      seg.className = "seg " + g.short;
+      seg.style.width = `${(n / a.total) * 100}%`;
+      seg.title = `${a.code} · ${g.word}: ${n} rows`;
+      const dimmed = (state.activity && state.activity !== a.code) || (state.grade && state.grade !== g.key);
+      if (dimmed) seg.classList.add("dim");
+      seg.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const same = state.activity === a.code && state.grade === g.key;
+        state.activity = same ? "" : a.code;
+        state.grade = same ? "" : g.key;
+        onFilterChange();
+        if (state.activity) drillTo(document.getElementById("doc-section-anchor"));
+      });
+      track.appendChild(seg);
+    }
+    const count = document.createElement("div");
+    count.className = "count";
+    count.textContent = a.total.toLocaleString("en-US");
+    row.append(label, track, count);
+    els.activityChart.appendChild(row);
+  }
+}
+
+// ---------------------------------------------------------------- section 2: place select
+function renderPlaceSelect() {
+  const entries = [...PLACE_COUNTS.entries()].sort((a, b) => b[1] - a[1]);
+  els.placeSelect.innerHTML = '<option value="">— filter by place —</option>';
+  for (const [lower, n] of entries) {
+    const label = window.PLACE_LABEL.get(lower);
+    const opt = document.createElement("option");
+    opt.value = lower;
+    opt.textContent = `${label} (${n})`;
+    els.placeSelect.appendChild(opt);
+  }
+  els.placeSelect.value = state.place || "";
+  const noPlaceN = PLACE_COUNTS.get(NO_PLACE) || 0;
+  const mentions = entries.reduce((s, [lower, n]) => (lower === NO_PLACE ? s : s + n), 0);
+  els.placeNote.textContent = `${(ROWS.length - noPlaceN).toLocaleString("en-US")} rows name a place (${(PLACE_COUNTS.size - 1).toLocaleString("en-US")} distinct places, ${mentions.toLocaleString("en-US")} mentions, since a row can name several); ${noPlaceN.toLocaleString("en-US")} name none.`;
+}
+
+// A place's own evidence-grade breakdown, independent of the activity/grade filters above — finer detail on the place
+// itself before committing to it as a filter.
+function renderPlaceBreakdown() {
+  const el = document.getElementById("place-breakdown");
+  if (!state.place) {
+    el.innerHTML = "";
+    return;
+  }
+  const rows = ROWS.filter((r) => ROW_PLACES.get(r.uid).map((p) => p.toLowerCase()).includes(state.place));
+  const label = window.PLACE_LABEL.get(state.place) || state.place;
+  const counts = gradeCounts(rows);
+  el.innerHTML = `${escapeHTML(label)}: ${rows.length.toLocaleString("en-US")} rows name this place (any activity) — `
+    + GRADES.map((g) => `${counts[g.short]} ${g.word}`).join(" · ") + miniGradeBarHTML(rows);
+}
+
+// ---------------------------------------------------------------- row/document filtering, shared by sections 3 and 4
+function rowMatchesEvidenceFilters(r) {
+  if (state.activity && r.activity !== state.activity) return false;
+  if (state.grade && r.grade !== state.grade) return false;
+  if (state.place) {
+    const places = ROW_PLACES.get(r.uid).map((p) => p.toLowerCase());
+    if (!places.includes(state.place)) return false;
+  }
+  return true;
+}
+function anyEvidenceFilterActive() {
+  return !!(state.activity || state.grade || state.place);
+}
+
+function gradeChipHTML(gradeKey) {
+  const g = GRADE_BY_KEY[gradeKey];
+  if (!g) return "";
+  return `<span class="grade-chip ${g.short}">${g.word}</span>`;
+}
+
+// A small composition bar: the finer detail (grade mix) behind a rolled-up count, without opening it.
+function gradeCounts(rows) {
+  const counts = { funded: 0, done: 0, proposed: 0, discussed: 0 };
+  for (const r of rows) {
+    const g = GRADE_BY_KEY[r.grade];
+    if (g) counts[g.short]++;
+  }
+  return counts;
+}
+function miniGradeBarHTML(rows) {
+  if (!rows.length) return "";
+  const counts = gradeCounts(rows);
+  const total = rows.length;
+  const title = GRADES.map((g) => `${g.word}: ${counts[g.short]}`).join(" · ");
+  const segs = GRADES.filter((g) => counts[g.short]).map(
+    (g) => `<span class="mini-seg ${g.short}" style="width:${(counts[g.short] / total) * 100}%"></span>`
+  ).join("");
+  return `<span class="mini-bar" title="${escapeHTML(title)}">${segs}</span>`;
+}
+
+// The stored quotes are the clean reading of a page; the page's own text (text/*.txt) can carry extraction artifacts
+// (a stray space inside a word, from OCR or a column layout). Find the quote allowing extra whitespace anywhere,
+// scoped to the row's own page where the file marks pages.
+const DOC_TEXT_CACHE = new Map();
+function fetchDocText(docId) {
+  if (!DOC_TEXT_CACHE.has(docId)) {
+    DOC_TEXT_CACHE.set(docId, fetchText(`../text/${docId}.txt`).catch(() => null));
+  }
+  return DOC_TEXT_CACHE.get(docId);
+}
+function sliceForPage(fullText, page) {
+  const markerRe = /^===== page (\d+) \[[^\]]*\] =====$/gm;
+  const markers = [];
+  let m;
+  while ((m = markerRe.exec(fullText))) markers.push({ page: Number(m[1]), start: m.index, headerEnd: markerRe.lastIndex });
+  if (!markers.length) return fullText;
+  let out = "";
+  for (let i = 0; i < markers.length; i++) {
+    if (markers[i].page !== page) continue;
+    const end = i + 1 < markers.length ? markers[i + 1].start : fullText.length;
+    out += fullText.slice(markers[i].headerEnd, end) + "\n";
+  }
+  return out || fullText;
+}
+function fuzzyQuoteRegex(quote) {
+  const body = [...quote.trim()].map((c) => (/\s/.test(c) ? "\\s+" : c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*")).join("");
+  return new RegExp(body);
+}
+function findContext(fullText, page, quote) {
+  const scoped = sliceForPage(fullText, page) || fullText;
+  if (quote && quote.trim()) {
+    const re = fuzzyQuoteRegex(quote);
+    let m = scoped.match(re), within = scoped;
+    if (!m) { m = fullText.match(re); within = fullText; }
+    if (m) return { text: within, matchStart: m.index, matchLen: m[0].length };
+  }
+  return { text: scoped, matchStart: -1, matchLen: 0 };
+}
+function closeTextViewer() {
+  els.textViewer.hidden = true;
+  document.body.classList.remove("tv-open");
+  els.tvPre.replaceChildren();
+}
+function renderTextViewer(docId, page, quote) {
+  const rawHref = `../text/${encodeURIComponent(docId)}.txt`;
+  els.tvRaw.href = rawHref;
+  els.tvNote.textContent = `${docId} · page ${page} · loading…`;
+  els.tvPre.textContent = "";
+  els.textViewer.hidden = false;
+  document.body.classList.add("tv-open");
+  els.tvClose.focus();
+  fetchDocText(docId).then((text) => {
+    if (els.textViewer.hidden) return;
+    if (!text) {
+      els.tvNote.textContent = `${docId} · page ${page} · could not load the page text (try raw .txt)`;
+      return;
+    }
+    const ctx = findContext(text, Number(page), quote);
+    els.tvPre.replaceChildren();
+    if (ctx.matchStart >= 0) {
+      els.tvPre.append(ctx.text.slice(0, ctx.matchStart));
+      const mark = document.createElement("mark");
+      mark.id = "tv-mark";
+      mark.textContent = ctx.text.slice(ctx.matchStart, ctx.matchStart + ctx.matchLen);
+      els.tvPre.append(mark);
+      els.tvPre.append(ctx.text.slice(ctx.matchStart + ctx.matchLen));
+      els.tvNote.textContent = `${docId} · page ${page} · highlighted: the words behind the quotation, found allowing for the page's own extraction spacing`;
+      mark.scrollIntoView({ block: "center" });
+    } else {
+      els.tvPre.textContent = ctx.text;
+      els.tvNote.textContent = `${docId} · page ${page} · could not pinpoint the exact words; showing the page (or the whole file if pages are not marked)`;
+    }
+  });
+}
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a.drill-text-link");
+  if (!a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  const r = ROW_BY_UID.get(a.dataset.uid);
+  if (!r) return;
+  const which = a.dataset.which;
+  const quote = which === "quote2" ? r.quote2 : r.quote;
+  const page = which === "quote2" ? r.quote2_page : r.page;
+  renderTextViewer(r.doc_id, page, quote);
+});
+
+// Scroll to and briefly highlight a section, so a click on a chart or a place visibly lands on its finer detail.
+function drillTo(el) {
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+  el.classList.remove("flash-target");
+  requestAnimationFrame(() => {
+    el.classList.add("flash-target");
+    setTimeout(() => el.classList.remove("flash-target"), 1000);
+  });
+}
+
+function escapeHTML(s) {
+  return (s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function rowCardHTML(r, doc) {
+  const unmatchedAward = r.award_printed && r.award_printed.trim() && ROW_AWARD_IDS.get(r.uid).length === 0
+    ? `<div class="unmatched-award">Award printed: <b>${escapeHTML(r.award_printed)}</b> — not matched to a USAspending record in this dataset (see section 5)</div>`
+    : "";
+  const printedBits = [];
+  if (r.amount_printed) printedBits.push(`<span>amount printed: <b>${escapeHTML(r.amount_printed)}</b></span>`);
+  if (r.period_printed) printedBits.push(`<span>period printed: <b>${escapeHTML(r.period_printed)}</b></span>`);
+  const textBase = doc ? `../text/${encodeURIComponent(doc.id)}.txt` : "";
+  const textLinkAttrs = (which) => doc
+    ? `href="${textBase}" class="drill-link drill-text-link" data-uid="${escapeHTML(r.uid)}" data-which="${which}"`
+    : "";
+  const quote2 = r.quote2 && r.quote2.trim()
+    ? `<blockquote>&ldquo;${escapeHTML(r.quote2)}&rdquo; <span class="note">(page ${r.quote2_page}
+        · <a ${textLinkAttrs("quote2")}>find in page text</a>)</span></blockquote>`
+    : "";
+  const cardLink = doc ? `../index/doc/${encodeURIComponent(doc.id)}.md` : "";
+  return `
+    <div class="row-card" id="row-${r.uid}">
+      <div class="meta">
+        <code>${r.uid}</code> ${gradeChipHTML(r.grade)} <span>page ${r.page}</span> <span>${r.activity}</span>
+        ${doc ? `<a href="${cardLink}">card</a> <a ${textLinkAttrs("quote")}>text</a> ${doc.address_on_usaid_gov ? `<a href="${escapeHTML(doc.address_on_usaid_gov)}">usaid.gov</a>` : ""}` : ""}
+      </div>
+      <div>${escapeHTML(r.what)}</div>
+      <blockquote>&ldquo;${escapeHTML(r.quote)}&rdquo;</blockquote>
+      ${quote2}
+      ${printedBits.length ? `<div class="printed">${printedBits.join(" &nbsp;·&nbsp; ")}</div>` : ""}
+      ${unmatchedAward}
+    </div>`;
+}
+
+function renderDocList() {
+  const filtered = ROWS.filter(rowMatchesEvidenceFilters);
+  const byDoc = new Map();
+  for (const r of filtered) {
+    if (!byDoc.has(r.doc_id)) byDoc.set(r.doc_id, []);
+    byDoc.get(r.doc_id).push(r);
+  }
+  const docIds = [...byDoc.keys()].sort((a, b) => {
+    const diff = byDoc.get(b).length - byDoc.get(a).length;
+    return diff !== 0 ? diff : a.localeCompare(b);
+  });
+
+  const parts = [];
+  parts.push(
+    `<p class="note">${filtered.length.toLocaleString("en-US")} rows in ${docIds.length.toLocaleString("en-US")} documents match the current filters (of ${ROWS.length.toLocaleString("en-US")} rows in ${DOCS.size.toLocaleString("en-US")} documents total). A count of rows is not a count of programs.</p>`
+  );
+  if (!docIds.length) {
+    parts.push('<p class="empty">No rows match these filters.</p>');
+  }
+  for (const docId of docIds) {
+    const doc = DOCS.get(docId);
+    const rows = byDoc.get(docId).sort((a, b) => {
+      const go = GRADES.findIndex((g) => g.key === a.grade) - GRADES.findIndex((g) => g.key === b.grade);
+      return go !== 0 ? go : a.page - b.page || a.uid.localeCompare(b.uid);
+    });
+    const title = doc ? doc.title_on_usaid_gov : docId;
+    parts.push(`
+      <details class="doc" data-doc-id="${escapeHTML(docId)}">
+        <summary><span>${escapeHTML(title)} <span class="note">(${escapeHTML(docId)}${doc ? ", " + escapeHTML(doc.type_on_usaid_gov) : ""})</span></span>
+        <span class="n">${rows.length} of ${doc ? doc.rows : "?"} rows${miniGradeBarHTML(rows)}</span></summary>
+        <div class="doc-body"></div>
+      </details>`);
+  }
+  DOC_LIST_ROWS = byDoc;
+  els.docList.innerHTML = parts.join("");
+  for (const details of els.docList.querySelectorAll("details.doc")) {
+    details.addEventListener("toggle", () => {
+      if (!details.open || details.dataset.filled) return;
+      details.dataset.filled = "1";
+      const id = details.dataset.docId;
+      const rows = DOC_LIST_ROWS.get(id) || [];
+      const doc = DOCS.get(id);
+      details.querySelector(".doc-body").innerHTML = rows.map((r) => rowCardHTML(r, doc)).join("");
+    });
+  }
+  if (anyEvidenceFilterActive()) {
+    const first = els.docList.querySelector("details.doc");
+    if (first) first.open = true;
+  }
+}
+
+function renderFilterSummary() {
+  const bits = [];
+  if (state.activity) bits.push(`activity = <code>${escapeHTML(state.activity)}</code>`);
+  if (state.grade) bits.push(`grade = ${GRADE_BY_KEY[state.grade] ? GRADE_BY_KEY[state.grade].word : state.grade}`);
+  if (state.place) bits.push(`place = ${escapeHTML(window.PLACE_LABEL.get(state.place) || state.place)}`);
+  els.filterSummary.innerHTML = bits.length ? "Filters: " + bits.join(" · ") : "No filters set.";
+}
+
+// ---------------------------------------------------------------- section 4: award timeline
+let TIMELINE = { min: 0, max: 1 };
+
+function parseDate(s) {
+  const t = Date.parse(s);
+  return Number.isNaN(t) ? null : t;
+}
+
+function computeTimelineRange() {
+  const starts = AWARDS.map((a) => parseDate(a.start)).filter((x) => x !== null);
+  const ends = AWARDS.map((a) => parseDate(a.end)).filter((x) => x !== null);
+  const min = Math.min(...starts);
+  const max = Math.max(...ends);
+  const pad = (max - min) * 0.02;
+  TIMELINE = { min: min - pad, max: max + pad };
+}
+
+function fmtMoney(n) {
+  if (n === null || n === undefined || Number.isNaN(n)) return "—";
+  return "$" + Math.round(n).toLocaleString("en-US");
+}
+
+function awardCitingRows(awardId) {
+  return ROWS.filter((r) => (ROW_AWARD_IDS.get(r.uid) || []).includes(awardId));
+}
+
+function awardMatchesFilters(award) {
+  const recip = state.recipient.trim().toLowerCase();
+  if (recip && !award.recipient.toLowerCase().includes(recip)) return false;
+  const start = parseDate(award.start), end = parseDate(award.end);
+  if (state.endMin) {
+    const endMin = parseDate(state.endMin);
+    if (end !== null && endMin !== null && end < endMin) return false;
+  }
+  if (state.startMax) {
+    const startMax = parseDate(state.startMax);
+    if (start !== null && startMax !== null && start > startMax) return false;
+  }
+  if (anyEvidenceFilterActive()) {
+    const citing = awardCitingRows(award.award_id);
+    if (!citing.some(rowMatchesEvidenceFilters)) return false;
+  }
+  return true;
+}
+
+function renderAwardAxis() {
+  // Ticks sit at the same left% used for the bars (computeTimelineRange/renderAwardList), so the axis reads true to scale.
+  const minYear = new Date(TIMELINE.min).getUTCFullYear();
+  const maxYear = new Date(TIMELINE.max).getUTCFullYear();
+  const span = TIMELINE.max - TIMELINE.min || 1;
+  const ticks = [];
+  for (let y = minYear; y <= maxYear; y++) {
+    const t = Date.UTC(y, 0, 1);
+    if (t < TIMELINE.min || t > TIMELINE.max) continue;
+    const left = ((t - TIMELINE.min) / span) * 100;
+    ticks.push(`<span class="tick" style="left:${left}%">${y}</span>`);
+  }
+  els.awardAxis.innerHTML = ticks.join("");
+}
+
+function renderAwardList() {
+  const shown = AWARDS.filter(awardMatchesFilters);
+  els.awardEvidenceNote.textContent = anyEvidenceFilterActive()
+    ? `Showing awards cited by at least one row matching the current activity/grade/place filters: ${shown.length} of ${AWARDS.length} awards.`
+    : `Showing all ${shown.length} of ${AWARDS.length} awards matched to USAspending.gov. Set an activity, grade, or place filter above to narrow by evidence.`;
+  const span = TIMELINE.max - TIMELINE.min || 1;
+  const parts = [];
+  if (!shown.length) parts.push('<p class="empty">No awards match these filters.</p>');
+  for (const a of shown) {
+    const start = parseDate(a.start), end = parseDate(a.end);
+    const left = start !== null ? ((start - TIMELINE.min) / span) * 100 : 0;
+    const width = start !== null && end !== null ? Math.max(0.6, ((end - start) / span) * 100) : 2;
+    const citing = awardCitingRows(a.award_id);
+    parts.push(`
+      <div class="award-row" data-award="${escapeHTML(a.award_id)}">
+        <div class="head">
+          <div>
+            <div>${escapeHTML(a.recipient)} <span class="note">· ${escapeHTML(a.type)}</span></div>
+            <div class="award-timeline-track"><div class="award-timeline-fill" style="left:${left}%;width:${width}%"></div></div>
+            <div class="note">${a.start} &ndash; ${a.end} · <code>${escapeHTML(a.award_id)}</code> · ${citing.length} citing row${citing.length === 1 ? "" : "s"}${miniGradeBarHTML(citing)}</div>
+          </div>
+          <div class="award-dollars">Obligated <b>${fmtMoney(+a.total_obligation)}</b><br>Paid out <b>${fmtMoney(+a.total_outlay)}</b></div>
+          <div><a href="https://www.usaspending.gov/award/${encodeURIComponent(a.unique_key)}" target="_blank" rel="noopener">USAspending ↗</a></div>
+        </div>
+        <div class="award-detail" hidden></div>
+      </div>`);
+  }
+  els.awardList.innerHTML = parts.join("");
+  for (const row of els.awardList.querySelectorAll(".award-row")) {
+    const head = row.querySelector(".head");
+    head.addEventListener("click", (e) => {
+      if (e.target.tagName === "A") return;
+      const detail = row.querySelector(".award-detail");
+      const awardId = row.dataset.award;
+      if (detail.hidden) {
+        const a = AWARD_BY_ID.get(awardId);
+        const citing = awardCitingRows(awardId);
+        detail.innerHTML = `
+          <div class="note" style="margin-bottom:6px;">${escapeHTML(a.description)}</div>
+          <div class="note" style="margin-bottom:6px;">${citing.length} row${citing.length === 1 ? "" : "s"} in this dataset print an award id matched to this record. Highlighted rows match the current activity/grade/place filters.</div>
+          ${citing
+            .map((r) => {
+              const doc = DOCS.get(r.doc_id);
+              const cls = rowMatchesEvidenceFilters(r) ? "match" : "nomatch";
+              return `<div class="citing ${cls}">${rowCardHTML(r, doc)}</div>`;
+            })
+            .join("") || '<p class="empty">No citing rows.</p>'}`;
+      }
+      detail.hidden = !detail.hidden;
+    });
+  }
+}
+
+function renderUnmatched() {
+  const unmatched = ROWS.filter((r) => r.award_printed && r.award_printed.trim() && (ROW_AWARD_IDS.get(r.uid) || []).length === 0);
+  if (!unmatched.length) {
+    els.unmatchedList.innerHTML = '<p class="empty">No unmatched award mentions.</p>';
+    return;
+  }
+  els.unmatchedList.innerHTML = `<p class="note">${unmatched.length} rows print an award reference that this dataset's USAspending check did not resolve to one of the 34 records.</p>`
+    + unmatched.map((r) => rowCardHTML(r, DOCS.get(r.doc_id))).join("");
+}
+
+// ---------------------------------------------------------------- wiring
+function onFilterChange() {
+  writeState();
+  renderActivityChart();
+  renderFilterSummary();
+  renderDocList();
+  renderAwardList();
+}
+
+function wireControls() {
+  els.hideInternal.checked = state.hideInternal;
+  els.hideInternal.addEventListener("change", () => {
+    state.hideInternal = els.hideInternal.checked;
+    writeState();
+    renderActivityChart();
+  });
+  els.clearActivityGrade.addEventListener("click", () => {
+    state.activity = ""; state.grade = "";
+    onFilterChange();
+  });
+  els.placeSelect.addEventListener("change", () => {
+    state.place = els.placeSelect.value;
+    onFilterChange();
+    renderPlaceBreakdown();
+    if (state.place) drillTo(document.getElementById("doc-section-anchor"));
+  });
+  els.clearAll.addEventListener("click", () => {
+    state = { activity: "", grade: "", place: "", recipient: "", endMin: "", startMax: "", hideInternal: state.hideInternal };
+    els.placeSelect.value = "";
+    els.awardRecipient.value = "";
+    els.awardEndMin.value = "";
+    els.awardStartMax.value = "";
+    onFilterChange();
+    renderPlaceBreakdown();
+  });
+  els.copyLink.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      els.copyLink.textContent = "copied!";
+      setTimeout(() => (els.copyLink.textContent = "copy link to this view"), 1200);
+    } catch {
+      prompt("Copy this link:", location.href);
+    }
+  });
+  els.awardRecipient.value = state.recipient;
+  els.awardEndMin.value = state.endMin;
+  els.awardStartMax.value = state.startMax;
+  els.awardRecipient.addEventListener("input", () => {
+    state.recipient = els.awardRecipient.value;
+    writeState();
+    renderAwardList();
+  });
+  els.awardEndMin.addEventListener("change", () => {
+    state.endMin = els.awardEndMin.value;
+    writeState();
+    renderAwardList();
+  });
+  els.awardStartMax.addEventListener("change", () => {
+    state.startMax = els.awardStartMax.value;
+    writeState();
+    renderAwardList();
+  });
+  els.clearAwardFilters.addEventListener("click", () => {
+    state.recipient = ""; state.endMin = ""; state.startMax = "";
+    els.awardRecipient.value = ""; els.awardEndMin.value = ""; els.awardStartMax.value = "";
+    writeState();
+    renderAwardList();
+  });
+  els.tvClose.addEventListener("click", closeTextViewer);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !els.textViewer.hidden) closeTextViewer();
+  });
+}
+
+async function main() {
+  try {
+    const [rowsText, docsText, awardsText] = await Promise.all([
+      fetchText("../rows.jsonl"),
+      fetchText("../documents.tsv"),
+      fetchText("../awards/awards_checked_against_usaspending.tsv"),
+    ]);
+    ROWS = parseJSONL(rowsText);
+    for (const d of parseTSV(docsText)) DOCS.set(d.id, d);
+    AWARDS = parseTSV(awardsText).filter((a) => a.status === "saved");
+    for (const a of AWARDS) AWARD_BY_ID.set(a.award_id, a);
+
+    build();
+    computeTimelineRange();
+    wireControls();
+    renderActivityChart();
+    renderPlaceSelect();
+    renderPlaceBreakdown();
+    renderFilterSummary();
+    renderDocList();
+    renderAwardAxis();
+    renderAwardList();
+    renderUnmatched();
+    els.status.textContent = `Loaded ${ROWS.length.toLocaleString("en-US")} rows, ${DOCS.size.toLocaleString("en-US")} documents, ${AWARDS.length} awards matched to USAspending.gov.`;
+  } catch (err) {
+    els.status.textContent = `Could not load the data files (${err.message}). Open this page from the repository root, e.g. "python3 -m http.server" then /view/, so the relative paths ../rows.jsonl, ../documents.tsv and ../awards/awards_checked_against_usaspending.tsv resolve.`;
+  }
+}
+
+main();
+</script>
+</body>
+</html>
